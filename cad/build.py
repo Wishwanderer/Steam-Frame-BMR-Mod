@@ -31,6 +31,7 @@ PARTS = {
     "cartridge_lid": parts.cartridge_lid,
     "rear_saddle": parts.rear_saddle,
     "epod_lid": parts.epod_lid,
+    "charging_dock": parts.charging_dock,
 }
 
 
