@@ -78,7 +78,12 @@ XT30_DEPTH = 9.0
 LATCH_W = 8.0
 
 # --- Electronics pod (sits above the dock) ----------------------------------
-EPOD_IN_X = 72.0          # interior, sized for IP5389 module + StarTech splitter + amp
-EPOD_IN_Y = 26.0
-EPOD_IN_Z = 16.0
+EPOD_IN_X = 92.0          # interior: PD board, StarTech splitter, amp,
+EPOD_IN_Y = 32.0          # audio cell (38 x 25 x 6) and bq24074 charger, stacked two deep
+EPOD_IN_Z = 18.0
 EPOD_WALL = 1.8
+
+# --- Desk charging dock (cartridge + second PD board, charged from any USB-C PD charger)
+CDOCK_BOARD_X = 66.0      # pocket for the PD board, VERIFY against the board you buy
+CDOCK_BOARD_Y = 36.0
+CDOCK_BOARD_Z = 16.0

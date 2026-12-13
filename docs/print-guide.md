@@ -15,6 +15,7 @@
 2. **Side adapters**: `side_adapter_outer_R`, `side_adapter_outer_L`, 2 × `side_adapter_inner`, 2 × `index_washer`.
 3. **Rear**: `rear_saddle`, `epod_lid`.
 4. **Cartridge**: `cartridge_shell`, `cartridge_lid`. Print one per spare pack.
+5. **Desk dock**: `charging_dock`. Print it flat, rails up.
 
 ## Settings
 

@@ -18,8 +18,9 @@ because no CAD for it is published.*
 | `side_adapter_outer_R/L` + `side_adapter_inner` (x2) | Clamp onto the Frame's fabric band just behind the front ring. They carry the Index strap end on a socket re-modelled from Project Beyondex, with two pogo pins for the speaker contacts |
 | `index_washer` (x2) | Backing washer with an M2.5 heat-set insert for the strap-end screw |
 | `rear_saddle` | Sits on the back of the Frame's rear pod, held by two 20 mm hook-and-loop straps around the bands. Holds the cartridge dock and the electronics pod |
-| `epod_lid` | Lid for the electronics pod (IP5389 PD board, USB-C audio splitter, amp) |
+| `epod_lid` | Lid for the electronics pod (IP5389 PD board, USB-C audio splitter, amp, 400 mAh audio cell and bq24074 charger) |
 | `cartridge_shell` + `cartridge_lid` | Swappable 2S battery cartridge with its own BMS and fuse. It slides into the dock from the left, the XT30 mates at the right end, and a latch holds it |
+| `charging_dock` | Desk dock: the same rails and XT30 as the saddle, plus a bay for a second PD board, so a spare cartridge charges from any USB-C PD charger |
 | `coupon_*` | Small test prints. Print these first |
 
 The electrical stack, weight budget and battery safety rules are in the project's

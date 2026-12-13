@@ -340,6 +340,40 @@ def epod_lid():
     return lid
 
 
+def charging_dock():
+    """Desk charging dock: the cartridge slides in exactly as on the headset, and a
+    second PD power-bank board behind the end wall charges it from a USB-C charger.
+    Printed base-down."""
+    ox, oy, oz = cartridge_dims()
+    rail_t, lip = 3.0, 2.0
+    dock_w = ox + 2 * P.CLEARANCE + 2 * 5.0
+    dock_h = oy + 2 * P.CART_FLANGE + 2 * P.CLEARANCE + 2 * rail_t
+    base_t = 3.0
+    d = cq.Workplane("XY").box(dock_w, dock_h, base_t, centered=(True, True, False))
+    for sgn in (-1, 1):
+        y_r = sgn * (dock_h / 2 - rail_t / 2)
+        d = d.union(cq.Workplane("XY").box(dock_w, rail_t, base_t + 3.0 + lip + P.CLEARANCE, centered=(True, True, False)).translate((0, y_r, 0)))
+        lw = P.CART_FLANGE + P.CLEARANCE - 0.3
+        y_l = sgn * (dock_h / 2 - rail_t - lw / 2)
+        d = d.union(cq.Workplane("XY").box(dock_w, lw, lip, centered=(True, True, False)).translate((0, y_l, base_t + 3.0 + P.CLEARANCE)))
+    x_end = ox / 2 + P.CLEARANCE
+    wall = cq.Workplane("XY").box(5.0, dock_h, base_t + oz + 1.0, centered=(False, True, False)).translate((x_end, 0, 0))
+    wall = wall.cut(
+        cq.Workplane("YZ").workplane(offset=x_end).center(0, base_t + P.CART_WALL + 6)
+        .rect(P.XT30_W + P.CLEARANCE, P.XT30_H + P.CLEARANCE).extrude(5.0)
+    )
+    d = d.union(wall)
+    # PD board box behind the end wall, open top, USB-C slot in the far wall
+    bx, by, bz = P.CDOCK_BOARD_X + 2 * P.EPOD_WALL, P.CDOCK_BOARD_Y + 2 * P.EPOD_WALL, P.CDOCK_BOARD_Z + base_t
+    box = cq.Workplane("XY").box(by, bx, bz, centered=(False, True, False)).translate((x_end + 5.0, 0, 0))
+    box = box.cut(cq.Workplane("XY").box(P.CDOCK_BOARD_Y, P.CDOCK_BOARD_X, bz, centered=(False, True, False))
+                  .translate((x_end + 5.0 + P.EPOD_WALL, 0, base_t)))
+    box = box.cut(cq.Workplane("XY").box(P.EPOD_WALL + 2, 12, 7, centered=(False, True, False))
+                  .translate((x_end + 5.0 + by - P.EPOD_WALL - 1, 0, base_t + 2)))
+    box = box.cut(cq.Workplane("XY").box(6, 8, 6, centered=(False, True, False)).translate((x_end - 0.5, 0, base_t + P.CART_WALL + 12)))
+    return d.union(box)
+
+
 # ---------------------------------------------------------------------------
 # Test coupons: print these first
 # ---------------------------------------------------------------------------

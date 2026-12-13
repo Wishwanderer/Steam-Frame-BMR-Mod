@@ -42,14 +42,24 @@ Coordinates match Valve's CAD: origin at the front ring, +X to the wearer's righ
 | Steam Frame, complete with stock strap | 430 |
 | Index head strap with speakers (est.) | 170 |
 | Side adapters, inner plates, washers (printed) | 24 |
-| Rear saddle + e-pod lid (printed) | 35 |
+| Rear saddle + e-pod lid (printed) | 40 |
 | Cartridge shell + lid (printed) | 17 |
 | Electronics, wiring, BMS, XT30 | 69 |
+| Audio cell (400 mAh 1S) + bq24074 charger | 15 |
 | 2 × Molicel P45B | 136 |
 | Hook-and-loop straps, screws, inserts | 12 |
-| **Total** | **893** |
+| **Total** | **911** |
 
 Printed-part weights are CadQuery volume × 1.07 g/cm³ × 0.55 fill. Cartridge
-options under the 1 kg limit: 2S1P 21700 (32 Wh, about 893 g) or 2S2P 18650 (about
-50 Wh, about 960 g). 2S2P 21700 (65 Wh) comes to about 1,040 g, which only fits if
+options under the 1 kg limit: 2S1P 21700 (32 Wh, about 911 g) or 2S2P 18650 (about
+50 Wh, about 978 g). 2S2P 21700 (65 Wh) comes to about 1,058 g, which only fits if
 the Index strap weighs in light.
+
+## Audio cell
+
+The amp runs from its own 400 mAh 1S LiPo through an Adafruit bq24074 load-sharing
+charger. The charger takes 5 V from the IP5389 USB-A output whenever a cartridge is
+docked, so audio keeps playing during a cartridge swap and the cell tops up on its
+own. Cartridges charge off the head in `charging_dock`, which holds a second
+IP5389 board fed from any USB-C PD charger. The electronics pod grew to
+92 × 32 × 18 mm inside to fit the cell and charger.
