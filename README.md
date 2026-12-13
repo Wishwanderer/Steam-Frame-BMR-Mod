@@ -64,5 +64,6 @@ the same licence. See [LICENSE](LICENSE).
 `viewer/` is a browser viewer for every model: the assembly on Valve's official Steam
 Frame CAD, each printed part on its own, and Valve's official Index front-unit CAD.
 Valve hasn't published CAD for the Index head strap, so the strap and speakers in the
-viewer are an approximate stand-in (`viewer/strap_proxy.py`). Rebuild the meshes with
-`viewer/viewer_build.py`.
+viewer are an approximate stand-in (`viewer/strap_proxy.py`). `viewer/index.html` is self-contained (three.js r147 and all meshes inline), so it
+opens straight from disk with no internet. Rebuild the meshes with
+`viewer/viewer_build.py`, then pack them with `viewer/embed.py`.
