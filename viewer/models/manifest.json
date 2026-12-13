@@ -1,0 +1,467 @@
+[
+{
+"id": "frame_front_ring",
+"group": "frame",
+"label": "Front ring",
+"color": "#9aa3ab",
+"src": "Valve Steam Frame CAD (official)",
+"mode": "assembly",
+"note": "",
+"faces": 89999,
+"size": [
+164.6,
+96.9,
+89.4
+]
+},
+{
+"id": "frame_rear_pod",
+"group": "frame",
+"label": "Rear pod",
+"color": "#9aa3ab",
+"src": "Valve Steam Frame CAD (official)",
+"mode": "assembly",
+"note": "",
+"faces": 60000,
+"size": [
+121.2,
+86.2,
+41.6
+]
+},
+{
+"id": "frame_bands",
+"group": "frame",
+"label": "Fabric bands",
+"color": "#9aa3ab",
+"src": "Valve Steam Frame CAD (official)",
+"mode": "assembly",
+"note": "",
+"faces": 20000,
+"size": [
+175.7,
+41.5,
+103.9
+]
+},
+{
+"id": "frame_cable",
+"group": "frame",
+"label": "Strap cable",
+"color": "#9aa3ab",
+"src": "Valve Steam Frame CAD (official)",
+"mode": "assembly",
+"note": "",
+"faces": 20000,
+"size": [
+142.4,
+72.8,
+212.1
+]
+},
+{
+"id": "frame_lobes",
+"group": "frame",
+"label": "Face lobes",
+"color": "#9aa3ab",
+"src": "Valve Steam Frame CAD (official)",
+"mode": "assembly",
+"note": "",
+"faces": 29999,
+"size": [
+159.7,
+73.9,
+50.0
+]
+},
+{
+"id": "frame_anchor_front_L",
+"group": "frame",
+"label": "Band anchor, front L",
+"color": "#9aa3ab",
+"src": "Valve Steam Frame CAD (official)",
+"mode": "assembly",
+"note": "",
+"faces": 8000,
+"size": [
+18.8,
+36.7,
+35.8
+]
+},
+{
+"id": "frame_anchor_front_R",
+"group": "frame",
+"label": "Band anchor, front R",
+"color": "#9aa3ab",
+"src": "Valve Steam Frame CAD (official)",
+"mode": "assembly",
+"note": "",
+"faces": 7999,
+"size": [
+18.8,
+36.7,
+35.8
+]
+},
+{
+"id": "frame_anchor_rear_L",
+"group": "frame",
+"label": "Band anchor, rear L",
+"color": "#9aa3ab",
+"src": "Valve Steam Frame CAD (official)",
+"mode": "assembly",
+"note": "",
+"faces": 3000,
+"size": [
+18.6,
+36.7,
+27.2
+]
+},
+{
+"id": "frame_anchor_rear_R",
+"group": "frame",
+"label": "Band anchor, rear R",
+"color": "#9aa3ab",
+"src": "Valve Steam Frame CAD (official)",
+"mode": "assembly",
+"note": "",
+"faces": 3000,
+"size": [
+18.6,
+36.7,
+27.2
+]
+},
+{
+"id": "frame_core",
+"group": "frame",
+"label": "Core module (visor)",
+"color": "#5d656d",
+"src": "Valve Steam Frame CAD (official)",
+"mode": "assembly",
+"note": "",
+"faces": 89999,
+"size": [
+154.7,
+83.6,
+56.6
+]
+},
+{
+"id": "mod_rear_saddle",
+"group": "mod",
+"label": "Rear saddle + electronics pod",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "assembly",
+"note": "",
+"faces": 492,
+"size": [
+104.8,
+95.0,
+40.6
+]
+},
+{
+"id": "mod_cartridge",
+"group": "mod",
+"label": "Battery cartridge (2S1P)",
+"color": "#f08a24",
+"src": "This project (printed ASA)",
+"mode": "assembly",
+"note": "",
+"faces": 1932,
+"size": [
+90.8,
+52.9,
+24.0
+]
+},
+{
+"id": "mod_adapter_R",
+"group": "mod",
+"label": "Side adapter R",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "assembly",
+"note": "",
+"faces": 2728,
+"size": [
+18.8,
+53.6,
+40.0
+]
+},
+{
+"id": "mod_adapter_L",
+"group": "mod",
+"label": "Side adapter L",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "assembly",
+"note": "",
+"faces": 2728,
+"size": [
+18.8,
+53.6,
+40.0
+]
+},
+{
+"id": "idx_strap",
+"group": "index",
+"label": "Index head strap (approximate)",
+"color": "#c9a227",
+"src": "Approximate: Valve has not published Index strap CAD",
+"mode": "assembly",
+"note": "Arms, rear cradle and adjuster, placed from published dimensions. For position only",
+"faces": 342,
+"size": [
+192.5,
+102.0,
+151.7
+]
+},
+{
+"id": "idx_speakers",
+"group": "index",
+"label": "Index BMR speakers (approximate)",
+"color": "#c9a227",
+"src": "Approximate: Valve has not published Index strap CAD",
+"mode": "assembly",
+"note": "37.5 mm BMR drivers in about a 46 mm housing",
+"faces": 400,
+"size": [
+212.0,
+46.0,
+53.0
+]
+},
+{
+"id": "index_hmd",
+"group": "indexref",
+"label": "Valve Index HMD front unit",
+"color": "#7a7f86",
+"src": "Valve Index CAD (official, ValveSoftware/IndexHardware)",
+"mode": "index",
+"note": "",
+"faces": 80000,
+"size": [
+189.4,
+103.1,
+132.1
+]
+},
+{
+"id": "beyondex_connector",
+"group": "indexref",
+"label": "Index strap-end connector (Project Beyondex)",
+"color": "#c9a227",
+"src": "Project Beyondex (CC BY-NC-SA)",
+"mode": "index",
+"note": "",
+"faces": 10884,
+"size": [
+24.5,
+16.5,
+11.6
+]
+},
+{
+"id": "part_side_adapter_outer_R",
+"group": "part",
+"label": "Side adapter, outer R",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 7732,
+"size": [
+40.0,
+53.6,
+18.8
+]
+},
+{
+"id": "part_side_adapter_outer_L",
+"group": "part",
+"label": "Side adapter, outer L",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 7732,
+"size": [
+40.0,
+53.6,
+18.8
+]
+},
+{
+"id": "part_side_adapter_inner",
+"group": "part",
+"label": "Side adapter, inner plate",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 29764,
+"size": [
+40.0,
+53.6,
+2.8
+]
+},
+{
+"id": "part_index_washer",
+"group": "part",
+"label": "Index washer",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 2520,
+"size": [
+24.5,
+24.5,
+2.0
+]
+},
+{
+"id": "part_rear_saddle",
+"group": "part",
+"label": "Rear saddle",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 536,
+"size": [
+104.8,
+95.0,
+40.6
+]
+},
+{
+"id": "part_epod_lid",
+"group": "part",
+"label": "Electronics pod lid",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 4688,
+"size": [
+95.6,
+35.6,
+3.6
+]
+},
+{
+"id": "part_cartridge_shell",
+"group": "part",
+"label": "Cartridge shell",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 5420,
+"size": [
+90.8,
+52.9,
+24.0
+]
+},
+{
+"id": "part_cartridge_lid",
+"group": "part",
+"label": "Cartridge lid",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 8232,
+"size": [
+90.8,
+48.5,
+1.6
+]
+},
+{
+"id": "part_charging_dock",
+"group": "part",
+"label": "Desk charging dock",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 140,
+"size": [
+140.9,
+69.6,
+29.6
+]
+},
+{
+"id": "part_coupon_socket",
+"group": "part",
+"label": "Coupon: socket",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 5004,
+"size": [
+26.0,
+26.0,
+8.0
+]
+},
+{
+"id": "part_coupon_band_clamp",
+"group": "part",
+"label": "Coupon: band clamp",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 556,
+"size": [
+14.0,
+53.6,
+3.8
+]
+},
+{
+"id": "part_coupon_xt30",
+"group": "part",
+"label": "Coupon: XT30",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 564,
+"size": [
+34.0,
+14.0,
+6.0
+]
+},
+{
+"id": "part_coupon_pod_profile",
+"group": "part",
+"label": "Coupon: pod profile",
+"color": "#2f6fdf",
+"src": "This project (printed ASA)",
+"mode": "part",
+"note": "",
+"faces": 76,
+"size": [
+80.0,
+11.6,
+10.0
+]
+}
+]
