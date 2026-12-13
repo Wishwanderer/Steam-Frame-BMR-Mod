@@ -48,11 +48,11 @@ Coordinates match Valve's CAD: origin at the front ring, +X to the wearer's righ
 | Audio cell (400 mAh 1S) + bq24074 charger | 15 |
 | 2 × Molicel P45B | 136 |
 | Hook-and-loop straps, screws, inserts | 12 |
-| **Total** | **911** |
+| **Total** | **913** |
 
 Printed-part weights are CadQuery volume × 1.07 g/cm³ × 0.55 fill. Cartridge
-options under the 1 kg limit: 2S1P 21700 (32 Wh, about 911 g) or 2S2P 18650 (about
-50 Wh, about 978 g). 2S2P 21700 (65 Wh) comes to about 1,058 g, which only fits if
+options under the 1 kg limit: 2S1P 21700 (32 Wh, about 913 g) or 2S2P 18650 (about
+50 Wh, about 980 g). 2S2P 21700 (65 Wh) comes to about 1,060 g, which only fits if
 the Index strap weighs in light.
 
 ## Audio cell
