@@ -41,19 +41,20 @@ Coordinates match Valve's CAD: origin at the front ring, +X to the wearer's righ
 | --- | --- |
 | Steam Frame, complete with stock strap | 430 |
 | Index head strap with speakers (est.) | 170 |
-| Side adapters, inner plates, washers (printed) | 24 |
-| Rear saddle + e-pod lid (printed) | 40 |
-| Cartridge shell + lid (printed) | 17 |
+| Side adapters, inner plates, washers (printed) | 14 |
+| Rear module + 2 wing lids (printed) | 56 |
+| Cartridge shell + lid (printed) | 16 |
 | Electronics, wiring, BMS, XT30 | 69 |
 | Audio cell (400 mAh 1S) + bq24074 charger | 15 |
 | 2 × Molicel P45B | 136 |
 | Hook-and-loop straps, screws, inserts | 12 |
-| **Total** | **913** |
+| **Total** | **918** |
 
 Printed-part weights are CadQuery volume × 1.07 g/cm³ × 0.55 fill. Cartridge
-options under the 1 kg limit: 2S1P 21700 (32 Wh, about 913 g) or 2S2P 18650 (about
-50 Wh, about 980 g). 2S2P 21700 (65 Wh) comes to about 1,060 g, which only fits if
-the Index strap weighs in light.
+options under the 1 kg limit: 2S1P 21700 (32 Wh, about 918 g) or 2S2P 18650 (about
+50 Wh, about 985 g). 2S2P 21700 (65 Wh) comes to about 1,065 g, which only fits if
+the Index strap weighs in light. The v2 cartridge holds two upright cells; a 2S2P
+version needs a second row of cells and a deeper module, which isn't modelled yet.
 
 ## Audio cell
 
@@ -61,5 +62,20 @@ The amp runs from its own 400 mAh 1S LiPo through an Adafruit bq24074 load-shari
 charger. The charger takes 5 V from the IP5389 USB-A output whenever a cartridge is
 docked, so audio keeps playing during a cartridge swap and the cell tops up on its
 own. Cartridges charge off the head in `charging_dock`, which holds a second
-IP5389 board fed from any USB-C PD charger. The electronics pod grew to
-92 × 32 × 18 mm inside to fit the cell and charger.
+IP5389 board fed from any USB-C PD charger.
+
+## v2: slim rear module and side adapters
+
+- Every face of the rear module is concentric with the pod's back shell (a vertical
+  cylinder, R 96.3 mm, fitted from Valve's STEP), so it reads as part of the pod and adds
+  about 29 mm behind it (v1 was a 41 mm box with the electronics stacked on top).
+- The cells stand upright, so the cartridge's curved faces need almost no extra depth.
+  It drops in from the top, which works with a curved pocket because it slides along the
+  cylinder's axis.
+- The electronics moved from a box on top into two wings beside the cartridge, about
+  40 × 99 × 24 mm inside each.
+- Where the pod's sides leave the fitted cylinder, the module is relieved by the pod's own
+  shape plus 1.2 mm (from Valve's STEP). Fit check: no overlap with the pod, cartridge or lids.
+- The side adapters are 15 mm thick (v1 19 mm), with soft 9 mm corners, a tapered boss,
+  and M2.5 screws in place of M3.
+- About 5 g heavier than v1 in printed parts.

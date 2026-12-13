@@ -21,6 +21,7 @@ COUPONS = {
     "coupon_band_clamp": parts.coupon_band_clamp,
     "coupon_xt30": parts.coupon_xt30,
     "coupon_pod_profile": parts.coupon_pod_profile,
+    "coupon_cart_rail": parts.coupon_cart_rail,
 }
 PARTS = {
     "side_adapter_outer_R": lambda: parts.side_adapter_outer("R"),
@@ -30,7 +31,8 @@ PARTS = {
     "cartridge_shell": parts.cartridge_shell,
     "cartridge_lid": parts.cartridge_lid,
     "rear_saddle": parts.rear_saddle,
-    "epod_lid": parts.epod_lid,
+    "epod_lid_R": lambda: parts.epod_lid("R"),
+    "epod_lid_L": lambda: parts.epod_lid("L"),
     "charging_dock": parts.charging_dock,
 }
 
