@@ -79,14 +79,22 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-of
 @@THREE@@
 <script>window.addEventListener('error',e=>{const l=document.getElementById('load');if(l){l.style.display='grid';l.textContent='The viewer hit an error: '+e.message}});</script>
 @@MODELS@@
+@@LOW@@
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const stage=$('stage');
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+let soft=false,dirty=true;
+function makeGL(){for(const o of [{antialias:true,alpha:true},{alpha:true},{alpha:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:false}]){try{const r=new THREE.WebGLRenderer(o);if(r.getContext())return r}catch(e){}}return null}
+let renderer=makeGL();
+if(!renderer){
+  soft=true;const cv=document.createElement('canvas'),cx=cv.getContext('2d');
+  renderer={domElement:cv,ctx:cx,dpr:Math.min(devicePixelRatio,2),setPixelRatio(){},setSize(w,h){cv.width=Math.round(w*this.dpr);cv.height=Math.round(h*this.dpr);dirty=true},render(){softRender(cx,cv)}};
+  $('hint').textContent='Simplified view: your browser blocked WebGL 3D graphics · drag to orbit · scroll to zoom · click a part';
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.localClippingEnabled=true;
+if(!soft)renderer.localClippingEnabled=true;
 stage.prepend(renderer.domElement);
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(35,1,1,5000);
@@ -99,24 +107,52 @@ const clip=new THREE.Plane(new THREE.Vector3(-1,0,0),1e4);
 let axis='x',wire=false,mode='assembly',manifest=[],objs={},sel=null,partId=null;
 const groupLabel={frame:'Steam Frame, official CAD',mod:'Printed parts',index:'Index strap, approximate',indexref:'Index reference',part:'Printed parts'};
 const notes={assembly:'Assembly shows the printed parts in place on the Frame, from the CAD in the repo. The gold Index strap and speakers are approximate, because Valve has not published CAD for them.',part:'Pick a part to see it on its own, in the orientation it prints in.',index:'Valve\'s official Index CAD covers the front unit only. The strap-end connector beside it, at the same scale, is the shape our side adapters copy.'};
+const L1=new THREE.Vector3(0.45,0.7,0.55).normalize(),L2=new THREE.Vector3(-0.5,-0.2,-0.8).normalize();
+const _v=new THREE.Vector3(),_a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3(),_n=new THREE.Vector3(),_vp=new THREE.Matrix4();
+function softRender(cx,cv){
+  const W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);
+  cam.updateMatrixWorld();_vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);const e=_vp.elements;
+  const D=[],T=[];
+  Object.values(objs).forEach(o=>{
+    if(!o.visible)return;
+    const g=o.children[0].geometry,P=g.attributes.position.array,I=g.index.array,ox=o.position.x,oy=o.position.y,oz=o.position.z;
+    const n=P.length/3,sx=new Float32Array(n),sy=new Float32Array(n),sz=new Float32Array(n),ok=new Uint8Array(n);
+    for(let k=0;k<n;k++){const x=P[3*k]+ox,y=P[3*k+1]+oy,z=P[3*k+2]+oz;const w=e[3]*x+e[7]*y+e[11]*z+e[15];if(w<=0)continue;ok[k]=1;
+      sx[k]=((e[0]*x+e[4]*y+e[8]*z+e[12])/w*0.5+0.5)*W;sy[k]=(0.5-(e[1]*x+e[5]*y+e[9]*z+e[13])/w*0.5)*H;sz[k]=w}
+    const m=o.userData.mat,col=m.color,al=m.opacity,hot=sel===o.userData.m.id;
+    for(let t=0;t<I.length;t+=3){const i0=I[t],i1=I[t+1],i2=I[t+2];if(!ok[i0]||!ok[i1]||!ok[i2])continue;
+      _a.set(P[3*i0]+ox,P[3*i0+1]+oy,P[3*i0+2]+oz);_b.set(P[3*i1]+ox,P[3*i1+1]+oy,P[3*i1+2]+oz);_c.set(P[3*i2]+ox,P[3*i2+1]+oy,P[3*i2+2]+oz);
+      _v.copy(_a).add(_b).add(_c).multiplyScalar(1/3);if(clip.distanceToPoint(_v)<0)continue;
+      _n.copy(_b).sub(_a).cross(_v.copy(_c).sub(_a));const ln=_n.length();if(ln===0)continue;_n.multiplyScalar(1/ln);
+      const sh=0.38+0.5*Math.abs(_n.dot(L1))+0.15*Math.abs(_n.dot(L2));
+      const r=Math.min(255,col.r*255*sh+(hot?90:0))|0,gg=Math.min(255,col.g*255*sh)|0,b=Math.min(255,col.b*255*sh)|0;
+      D.push(sz[i0]+sz[i1]+sz[i2]);T.push([sx[i0],sy[i0],sx[i1],sy[i1],sx[i2],sy[i2],'rgb('+r+','+gg+','+b+')',al])}
+  });
+  const ord=Array.from(D.keys()).sort((p,q)=>D[q]-D[p]);
+  cx.lineJoin='round';cx.lineWidth=wire?1:0.6;
+  for(const k of ord){const t=T[k];cx.globalAlpha=t[7];cx.beginPath();cx.moveTo(t[0],t[1]);cx.lineTo(t[2],t[3]);cx.lineTo(t[4],t[5]);cx.closePath();
+    cx.strokeStyle=t[6];if(!wire){cx.fillStyle=t[6];cx.fill()}cx.stroke()}
+  cx.globalAlpha=1;
+}
 function resize(){const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);cam.aspect=r.width/Math.max(r.height,1);cam.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 function material(m){return new THREE.MeshStandardMaterial({color:m.color,roughness:m.group==='frame'?0.75:0.55,metalness:0.05,flatShading:true,side:THREE.DoubleSide,clippingPlanes:[clip],transparent:true,opacity:1})}
 const b64=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return new T(u.buffer)};
 function load(){
   return new Promise(res=>setTimeout(res,30)).then(()=>{
-    const list=JSON.parse(document.getElementById('models').textContent);
+    const list=JSON.parse(document.getElementById('models').textContent),LOW=soft?JSON.parse(document.getElementById('lowpoly').textContent):null;
     manifest=list;let k=0;
     return new Promise(res=>{
       const step=()=>{
         if(k>=list.length){res();return}
         const m=list[k++];
         try{
-          const q=b64(m.p,Uint16Array),pos=new Float32Array(q.length);
-          for(let j=0;j<q.length;j++){const a=j%3;pos[j]=m.lo[a]+q[j]/65535*m.sc[a]}
           const g=new THREE.BufferGeometry();
+          if(soft){const lp=LOW[m.id];g.setAttribute('position',new THREE.BufferAttribute(b64(lp.lp,Float32Array),3));g.setIndex(new THREE.BufferAttribute(b64(lp.li,Uint16Array),1))}
+          else{const q=b64(m.p,Uint16Array),pos=new Float32Array(q.length);
+          for(let j=0;j<q.length;j++){const a=j%3;pos[j]=m.lo[a]+q[j]/65535*m.sc[a]}
           g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-          g.setIndex(new THREE.BufferAttribute(b64(m.i,m.i32?Uint32Array:Uint16Array),1));
+          g.setIndex(new THREE.BufferAttribute(b64(m.i,m.i32?Uint32Array:Uint16Array),1))}
           g.computeVertexNormals();
           const mat=material(m),mesh=new THREE.Mesh(g,mat);mesh.userData.id=m.id;
           const o=new THREE.Group();o.add(mesh);o.userData={m,mat};
@@ -206,9 +242,11 @@ renderer.domElement.addEventListener('pointerup',e=>{
   const hits=ray.intersectObjects(visible(),true).filter(h=>clip.distanceToPoint(h.point)>=0);
   select(hits.length?hits[0].object.userData.id:null)
 });
-function loop(){ctl.update();renderer.render(scene,cam);requestAnimationFrame(loop)}
+const lastCam=new THREE.Matrix4();
+function loop(){ctl.update();if(!soft)renderer.render(scene,cam);else{cam.updateMatrixWorld();if(dirty||!lastCam.equals(cam.matrixWorld)){lastCam.copy(cam.matrixWorld);dirty=false;renderer.render()}}requestAnimationFrame(loop)}
+if(soft){['input','change','click'].forEach(t=>document.addEventListener(t,()=>dirty=true));renderer.domElement.addEventListener('pointerup',()=>setTimeout(()=>dirty=true,0))}
 resize();loop();
-load().then(()=>{$('load').style.display='none';partId=(manifest.find(m=>m.mode==='part')||{}).id;show()}).catch(()=>{$('load').textContent='The models could not be loaded. Reload the page to try again.'});
+load().then(()=>{$('load').style.display='none';dirty=true;partId=(manifest.find(m=>m.mode==='part')||{}).id;show()}).catch(()=>{$('load').textContent='The models could not be loaded. Reload the page to try again.'});
 }
 </script>
 </body>
