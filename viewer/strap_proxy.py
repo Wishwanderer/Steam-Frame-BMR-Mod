@@ -1,9 +1,9 @@
 import numpy as np, trimesh, json
 from scipy.interpolate import CubicSpline
-pts=np.array([(-88,26,-50),(-92,8,-95),(-78,-18,-140),(-45,-38,-168),(0,-44,-178),(45,-38,-168),(78,-18,-140),(92,8,-95),(88,26,-50)],float)
+pts=np.array([(-88,26,-50),(-94,2,-95),(-82,-30,-140),(-50,-52,-172),(0,-60,-184),(50,-52,-172),(82,-30,-140),(94,2,-95),(88,26,-50)],float)
 t=np.linspace(0,1,len(pts)); cs=CubicSpline(t,pts); u=np.linspace(0,1,160)
 P=cs(u); T=cs(u,1); T/=np.linalg.norm(T,axis=1)[:,None]
-C=np.array([0,-5,-100.]); N=P-C; N-=(N*T).sum(1)[:,None]*T; N/=np.linalg.norm(N,axis=1)[:,None]
+C=np.array([0,-15,-100.]); N=P-C; N-=(N*T).sum(1)[:,None]*T; N/=np.linalg.norm(N,axis=1)[:,None]
 W=np.cross(T,N); W/=np.linalg.norm(W,axis=1)[:,None]
 w=np.where(np.abs(u-0.5)<0.18,30,22)/2; th=2.5
 corn=[(+1,+1),(-1,+1),(-1,-1),(+1,-1)]
@@ -19,8 +19,8 @@ for i in range(n-1):
 F+=[[0,2,1],[0,3,2],[(n-1)*4,(n-1)*4+1,(n-1)*4+2],[(n-1)*4,(n-1)*4+2,(n-1)*4+3]]
 m=trimesh.Trimesh(V,np.array(F)); m.fix_normals()
 # rear cradle pad + adjust knob
-pad=trimesh.creation.box((110,50,14)); pad.apply_translation((0,-40,-171))
-knob=trimesh.creation.cylinder(radius=14,height=12,sections=48); knob.apply_transform(trimesh.transformations.rotation_matrix(np.pi/2,[1,0,0])); knob.apply_translation((0,-40,-184))
+pad=trimesh.creation.box((110,50,14)); pad.apply_translation((0,-56,-177))
+knob=trimesh.creation.cylinder(radius=14,height=12,sections=48); knob.apply_transform(trimesh.transformations.rotation_matrix(np.pi/2,[1,0,0])); knob.apply_translation((0,-56,-190))
 strap=trimesh.util.concatenate([m,pad,knob]); strap.export('/tmp/viewer/models/idx_strap.glb')
 spk=[]
 for sx in (-1,1):

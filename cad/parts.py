@@ -7,9 +7,14 @@ Design summary (see docs/design-notes.md):
 - side_adapter_outer / side_adapter_inner: clamp onto the Steam Frame's fabric band
   near the front ring (no cutting) and carry the Valve Index strap end on a socket
   re-modelled from Project Beyondex, with two pogo pins for the speaker contacts.
-- rear_saddle: sits on the back of the Frame's rear pod, held by hook-and-loop straps
-  around the bands; carries the cartridge dock and the electronics pod.
-- cartridge_shell / cartridge_lid: swappable 2S battery cartridge with XT30 at the base.
+- rear_saddle: one curved shell concentric with the back of the Frame's rear pod. The
+  battery cartridge drops into a pocket in the middle, flush with the outer surface;
+  the two wings either side hold the electronics. Held by hook-and-loop straps.
+- cartridge_shell / cartridge_lid: swappable 2S battery cartridge, two cells upright,
+  male XT30 in the floor.
+
+v2 (slim): every rear face follows the pod's curve, so the module adds about 29 mm
+behind the pod instead of a 41 mm box, and the side adapters are 15 mm thick instead of 19.
 """
 import cadquery as cq
 import params as P
@@ -59,169 +64,230 @@ def index_washer():
 
 
 # ---------------------------------------------------------------------------
-# Band clamp + side adapter
+# Band clamp + side adapter (v2: slim, soft outline)
 # ---------------------------------------------------------------------------
 def _clamp_dims():
     band_h = P.BAND_HEIGHT + 2 * P.CLEARANCE
     h = band_h + 2 * P.CLAMP_RAIL
     screw_y = band_h / 2 + P.CLAMP_RAIL / 2
-    screw_x = P.CLAMP_LEN / 2 - 6
+    screw_x = P.CLAMP_LEN / 2 - 7
     screws = [(sx, sy) for sx in (-screw_x, screw_x) for sy in (-screw_y, screw_y)]
     return band_h, h, screws
 
 
-def side_adapter_outer(side="R"):
-    """Outer clamp plate + standoff + Index socket. Printed socket-up.
+def _soft_fillet(wp, sel, r):
+    try:
+        return wp.edges(sel).fillet(r)
+    except Exception:
+        try:
+            return wp.edges(sel).fillet(r * 0.5)
+        except Exception:
+            return wp
 
-    Local frame: X = along the band (+X toward the back of the head for side R),
-    Y = up, Z = outward from the head. The band sits against Z=0.
+
+def side_adapter_outer(side="R"):
+    """Outer clamp plate + tapered boss + Index socket. Printed socket-up.
+
+    Local frame: X = along the band, Y = up, Z = outward from the head. The band sits
+    against Z=0. Rails above and below the band take M2.5 heat-set inserts.
     """
     band_h, h, screws = _clamp_dims()
     gap = P.BAND_THICK - P.BAND_SQUEEZE
-    plate = _rounded_box(P.CLAMP_LEN, h, P.CLAMP_OUTER_T, 4).translate((0, 0, gap))
-    # rails above and below the band act as spacers down to Z=0
-    rails = (
-        cq.Workplane("XY")
-        .pushPoints([(0, band_h / 2 + P.CLAMP_RAIL / 2), (0, -(band_h / 2 + P.CLAMP_RAIL / 2))])
-        .rect(P.CLAMP_LEN, P.CLAMP_RAIL)
-        .extrude(gap)
-    )
-    body = plate.union(rails)
+    body = cq.Workplane("XY").rect(P.CLAMP_LEN, h).extrude(gap + P.CLAMP_OUTER_T) \
+        .edges("|Z").fillet(P.CLAMP_CORNER_R)
+    body = body.cut(cq.Workplane("XY").rect(P.CLAMP_LEN + 2, band_h).extrude(gap))
+    body = _soft_fillet(body, ">Z", 1.6)
     # grip ridges across the band face
-    ridges = cq.Workplane("XY").workplane(offset=gap - 0.4)
     for i in range(-3, 4):
-        ridges = ridges.union(
-            cq.Workplane("XY").workplane(offset=gap - 0.4).center(i * 5, 0).rect(1.0, band_h - 2).extrude(0.4)
+        body = body.union(
+            cq.Workplane("XY").workplane(offset=gap - 0.4).center(i * 4.5, 0).rect(0.9, band_h - 2).extrude(0.4)
         )
-    body = body.union(ridges)
-    # heat-set inserts from the band side
     body = body.cut(
-        cq.Workplane("XY").pushPoints(screws).circle(P.M3_INSERT_D / 2).extrude(P.M3_INSERT_DEPTH)
+        cq.Workplane("XY").pushPoints(screws).circle(P.M25_INSERT_D / 2).extrude(gap + P.CLAMP_OUTER_T - 0.8)
     )
-    # standoff boss and socket
+    # tapered boss blending into the plate, then the socket
     sx, sy = P.SOCKET_OFFSET_ALONG, P.SOCKET_OFFSET_UP
     z0 = gap + P.CLAMP_OUTER_T
-    boss = cq.Workplane("XY").workplane(offset=z0).center(sx, sy).circle(10).extrude(P.SOCKET_STANDOFF)
+    boss = cq.Workplane("XY").workplane(offset=z0 - 0.01).center(sx, sy).circle(12.5) \
+        .workplane(offset=P.SOCKET_STANDOFF + 0.01).circle(P.SOCK_DISC_D / 2 + 0.6).loft()
     body = body.union(boss)
     sock = index_socket().rotate((0, 0, 0), (0, 0, 1), P.SOCKET_ROTATION)
     if side == "L":
         sock = sock.mirror("XZ")
     body = body.union(sock.translate((sx, sy, z0 + P.SOCKET_STANDOFF)))
-    # wire channel from the pogo counterbores down through the boss and out the bottom edge
+    # wire channel: under the pogo counterbores, through the boss, out of the lower rail edge
     pogo_y = -P.POGO_OFFSET if side == "R" else P.POGO_OFFSET
     chan = (
-        cq.Workplane("XY").workplane(offset=z0 + 1.2).center(sx, sy + pogo_y)
+        cq.Workplane("XY").workplane(offset=z0 + 0.6).center(sx, sy + pogo_y)
         .rect(P.POGO_PITCH + 3.0, 3.0).extrude(P.SOCKET_STANDOFF + 0.5)
     )
+    y_from = sy + pogo_y
+    y_to = -h / 2 - 2
     exit_ = (
-        cq.Workplane("XY").workplane(offset=z0 + 1.2)
-        .center(sx, (sy + pogo_y - (h / 2 + 2)) / 2 + 0.0)
-        .rect(3.0, abs(sy + pogo_y + h / 2 + 2)).extrude(2.6)
+        cq.Workplane("XY").workplane(offset=z0 - 1.6)
+        .center(sx + 6, (y_from + y_to) / 2).rect(2.6, abs(y_from - y_to)).extrude(2.2)
     )
-    body = body.cut(chan).cut(exit_)
+    link = cq.Workplane("XY").workplane(offset=z0 - 1.6).center(sx + 3, y_from).rect(8, 2.6).extrude(4.0)
+    body = body.cut(chan).cut(exit_).cut(link)
     if side == "L":
         body = body.mirror("YZ")
     return body
 
 
 def side_adapter_inner():
-    """Thin inner plate (head side). Countersunk M3 screws go through it into the outer plate."""
+    """Thin inner plate (head side). Countersunk M2.5 screws go through it into the outer plate."""
     band_h, h, screws = _clamp_dims()
-    plate = _rounded_box(P.CLAMP_LEN, h, P.CLAMP_INNER_T, 4)
-    plate = plate.cut(cq.Workplane("XY").pushPoints(screws).circle(P.M3_CLEAR / 2).extrude(P.CLAMP_INNER_T))
-    # countersinks on the bed side (Z=0 faces the head)
+    plate = cq.Workplane("XY").rect(P.CLAMP_LEN, h).extrude(P.CLAMP_INNER_T).edges("|Z").fillet(P.CLAMP_CORNER_R)
+    plate = plate.cut(cq.Workplane("XY").pushPoints(screws).circle(P.M25_CLEAR / 2).extrude(P.CLAMP_INNER_T))
     for pt in screws:
-        cone = cq.Solid.makeCone(P.M3_CSK_D / 2, P.M3_CLEAR / 2, (P.M3_CSK_D - P.M3_CLEAR) / 2,
+        cone = cq.Solid.makeCone(P.M25_CSK_D / 2, P.M25_CLEAR / 2, (P.M25_CSK_D - P.M25_CLEAR) / 2,
                                  pnt=cq.Vector(pt[0], pt[1], 0))
         plate = plate.cut(cq.Workplane().add(cone))
-    ridges = cq.Workplane("XY")
     for i in range(-3, 4):
-        ridges = ridges.union(
-            cq.Workplane("XY").workplane(offset=P.CLAMP_INNER_T).center(i * 5 + 2.5, 0)
-            .rect(1.0, band_h - 2).extrude(0.4)
+        plate = plate.union(
+            cq.Workplane("XY").workplane(offset=P.CLAMP_INNER_T).center(i * 4.5 + 2.25, 0)
+            .rect(0.9, band_h - 2).extrude(0.4)
         )
-    plate = plate.union(ridges)
-    return plate.edges("<Z").fillet(0.6)
+    return _soft_fillet(plate, "<Z", 0.8)
 
 
 # ---------------------------------------------------------------------------
-# Battery cartridge
+# Curved geometry around the rear pod (Valve CAD frame: X across, Y up, Z forward)
 # ---------------------------------------------------------------------------
-def _cart_inner():
-    cx = P.CELL_L + P.BMS_BAY + P.STRIP_BAY
-    cy = P.CELL_ROWS_Y * P.CELL_D + (P.CELL_ROWS_Y - 1) * P.CELL_GAP + 2 * P.CLEARANCE
-    cz = P.CELL_ROWS_Z * P.CELL_D + (P.CELL_ROWS_Z - 1) * P.CELL_GAP + 2 * P.CLEARANCE
-    return cx, cy, cz
+import math
+
+ZC = P.POD_BACK_Z + P.POD_BACK_R            # the pod back cylinder's axis (vertical, at x = 0)
+R_IN = P.POD_BACK_R + P.SADDLE_GAP          # module inner face
+R_CAV = R_IN + P.MOD_INNER_WALL             # pocket / wing inner face
+CART_DEPTH = P.CELL_D + 2 * P.CLEARANCE + 2 * P.CART_WALL
+R_C0 = R_CAV + P.CLEARANCE                  # cartridge inner face
+R_OUT = R_C0 + CART_DEPTH                   # cartridge outer face = module outer face
+R_REF = (R_IN + R_OUT) / 2                  # arc lengths below are measured at this radius
+R_TONGUE = (R_C0 + R_OUT) / 2
+
+
+def _pt(r, a):
+    """Point in the XZ plane at radius r, angle a (radians, 0 = straight back)."""
+    return (r * math.sin(a), ZC - r * math.cos(a))
+
+
+def sector(r0, r1, a0, a1, y0, y1):
+    """Solid between radii r0..r1, angles a0..a1, heights y0..y1."""
+    pl = cq.Plane(origin=(0, y0, 0), xDir=(1, 0, 0), normal=(0, 1, 0))  # local (u, v) -> (u, y0, -v)
+    L = lambda r, a: (_pt(r, a)[0], -_pt(r, a)[1])
+    am = (a0 + a1) / 2
+    w = (cq.Workplane(pl).moveTo(*L(r0, a0)).lineTo(*L(r1, a0))
+         .threePointArc(L(r1, am), L(r1, a1)).lineTo(*L(r0, a1))
+         .threePointArc(L(r0, am), L(r0, a0)).close())
+    return w.extrude(y1 - y0)
+
+
+def _ang(w, r=R_REF):
+    return w / r
+
+
+# cartridge cross-section
+CELL_HALF = P.CELL_D + P.CELL_GAP / 2                      # half chord of the cell pair
+CART_HALF = CELL_HALF + P.CLEARANCE + P.CART_WALL          # outer half width (arc at R_REF)
+POCKET_HALF = CART_HALF + P.CLEARANCE
+WING_A0 = POCKET_HALF + P.MOD_DIVIDER
+WING_A1 = WING_A0 + P.WING_IN_W
+MOD_HALF = WING_A1 + P.MOD_END_WALL
+CART_H = P.CART_FLOOR + P.BMS_BAY + P.CELL_L + P.STRIP_BAY + 0.5
+CART_Y0 = P.MOD_Y0 + P.MOD_FLOOR_H
+MOD_Y1 = CART_Y0 + CART_H + P.CART_LID_T
 
 
 def cartridge_dims():
-    cx, cy, cz = _cart_inner()
-    return cx + 2 * P.CART_WALL, cy + 2 * P.CART_WALL, cz + P.CART_WALL + P.CART_LID_T
+    return 2 * CART_HALF, CART_H + P.CART_LID_T, CART_DEPTH
 
 
-def cartridge_shell():
-    """Open-top box. X = cell axis (across the head), Y = up when docked, Z = away from head.
-    The cartridge slides into the dock along +X. The XT30 (male, on the BMS output) sits
-    in the +X face, at the BMS end; the latch window is in the -X face.
-    Rail flanges run along the top and bottom (Y) faces. Printed open side up.
-    """
-    cx, cy, cz = _cart_inner()
-    ox, oy, oz = cartridge_dims()
-    shell = _rounded_box(ox, oy, oz - P.CART_LID_T, 3)
-    shell = shell.cut(
-        cq.Workplane("XY").workplane(offset=P.CART_WALL).rect(cx, cy).extrude(oz)
-    )
-    # rail flanges along the top and bottom faces, on the head side (Z=0)
-    fl = cq.Workplane("XY").pushPoints([(0, -(oy / 2 + P.CART_FLANGE / 2 - 0.01)), (0, oy / 2 + P.CART_FLANGE / 2 - 0.01)]) \
-        .rect(ox - 6, P.CART_FLANGE).extrude(3.0)
-    shell = shell.union(fl)
-    # cell cradles (ribs) so cells don't rattle
-    zc = P.CART_WALL + P.CLEARANCE + P.CELL_D / 2
-    for zrow in range(P.CELL_ROWS_Z):
-        for row in range(P.CELL_ROWS_Y):
-            if zrow > 0:
-                continue
-            yc = -cy / 2 + P.CLEARANCE + P.CELL_D / 2 + row * (P.CELL_D + P.CELL_GAP)
-            for xr in (-P.CELL_L / 3, P.CELL_L / 3):
-                x0 = -cx / 2 + P.STRIP_BAY + P.CELL_L / 2 + xr
-                rib = cq.Workplane("YZ").workplane(offset=x0 - 1).center(yc, P.CART_WALL) \
-                    .rect(P.CELL_D + 0.8, 6, centered=(True, False)).extrude(2)
-                cell = cq.Workplane("YZ").workplane(offset=x0 - 2).center(yc, zc).circle(P.CELL_D / 2 + 0.2).extrude(4)
-                shell = shell.union(rib.cut(cell))
-    # XT30 pocket in the +X face (BMS end)
-    xt = cq.Workplane("YZ").workplane(offset=ox / 2).center(0, P.CART_WALL + 6) \
-        .rect(P.XT30_W + P.TIGHT, P.XT30_H + P.TIGHT).extrude(-(P.CART_WALL + 0.1))
-    shell = shell.cut(xt)
-    # latch window in the -X face
-    shell = shell.cut(
-        cq.Workplane("YZ").workplane(offset=-ox / 2).center(0, (oz - P.CART_LID_T) / 2)
-        .rect(P.LATCH_W + 1, 3.0).extrude(P.CART_WALL + 0.1)
-    )
-    # lid screws into 4 corner bosses with M2 heat-set inserts
-    for sx in (-cx / 2 + 3.5, cx / 2 - 3.5):
-        for sy in (-cy / 2 + 3.5, cy / 2 - 3.5):
-            boss = cq.Workplane("XY").center(sx, sy).circle(3.4).extrude(oz - P.CART_LID_T)
-            shell = shell.union(boss).cut(
-                cq.Workplane("XY").workplane(offset=oz - P.CART_LID_T - 5).center(sx, sy)
-                .circle(P.M2_INSERT_D / 2).extrude(5)
-            )
-    return shell
+def _tongues(extra=0.0, y0=0.0, y1=1.0):
+    """Guide tongues on both sides of the cartridge (or the grooves for them, with extra)."""
+    out = []
+    for s in (-1, 1):
+        a_edge = s * _ang(CART_HALF, R_TONGUE)
+        a_tip = s * _ang(CART_HALF + P.TONGUE_H + extra, R_TONGUE)
+        a0, a1 = sorted((a_edge - s * 0.01, a_tip))
+        out.append(sector(R_TONGUE - P.TONGUE_W / 2 - extra, R_TONGUE + P.TONGUE_W / 2 + extra, a0, a1, y0, y1))
+    return out
 
 
-def cartridge_lid():
-    cx, cy, _ = _cart_inner()
-    ox, oy, _ = cartridge_dims()
-    lid = _rounded_box(ox, oy, P.CART_LID_T, 3)
-    pts = [(sx, sy) for sx in (-cx / 2 + 3.5, cx / 2 - 3.5) for sy in (-cy / 2 + 3.5, cy / 2 - 3.5)]
-    lid = lid.cut(cq.Workplane("XY").pushPoints(pts).circle(P.M2_CLEAR / 2).extrude(P.CART_LID_T))
-    # vent slots over the cells
-    for i in range(-5, 6):
-        lid = lid.cut(cq.Workplane("XY").center(i * 6 - P.BMS_BAY / 2, 0).slot2D(cy * 0.6, 2.0, angle=90).extrude(P.CART_LID_T))
-    return lid
+def cartridge_shell(print_orient=True):
+    """Curved sleeve, open at the top, two 21700s standing upright side by side.
+    BMS and the male XT30 sit in the bay under the cells; the XT30 shroud is flush
+    with the floor so it plugs onto the dock's female as the cartridge drops in."""
+    y0, y1 = CART_Y0, CART_Y0 + CART_H
+    ah = _ang(CART_HALF, (R_C0 + R_OUT) / 2)
+    shell = sector(R_C0, R_OUT, -ah, ah, y0, y1)
+    ri, ro = R_C0 + P.CART_WALL, R_OUT - P.CART_WALL
+    ahi = _ang(CART_HALF - P.CART_WALL, (ri + ro) / 2)
+    shell = shell.cut(sector(ri, ro, -ahi, ahi, y0 + P.CART_FLOOR, y1 + 1))
+    for t in _tongues(0.0, y0 + 2, y1 - 2):
+        shell = shell.union(t)
+    # cell locating ribs at two heights
+    r_cell = (ri + ro) / 2
+    for yy in (y0 + P.CART_FLOOR + P.BMS_BAY, y0 + P.CART_FLOOR + P.BMS_BAY + P.CELL_L * 0.6):
+        rib = sector(ri - 0.01, ro + 0.01, -ahi, ahi, yy - 1.0, yy + 1.0)
+        for s in (-1, 1):
+            a = s * _ang(P.CELL_D / 2 + P.CELL_GAP / 2, r_cell)
+            x, z = _pt(r_cell, a)
+            rib = rib.cut(cq.Workplane().add(cq.Solid.makeCylinder(P.CELL_D / 2 + 0.25, 4, cq.Vector(x, yy - 2, z), cq.Vector(0, 1, 0))))
+        shell = shell.union(rib)
+    # male XT30 through the floor, at the middle
+    xc, zc = _pt(r_cell, 0)
+    shell = shell.cut(cq.Workplane().add(cq.Solid.makeBox(P.XT30_W + P.TIGHT, P.CART_FLOOR + 2, P.XT30_H + P.TIGHT,
+                                                          cq.Vector(xc - (P.XT30_W + P.TIGHT) / 2, y0 - 1, zc - (P.XT30_H + P.TIGHT) / 2))))
+    # detent dimples on both sides near the top: the module's sprung fingers click into them
+    for sd in (-1, 1):
+        x, z = _pt(R_OUT - 5, sd * _ang(CART_HALF, R_OUT - 5))
+        shell = shell.cut(cq.Workplane().add(cq.Solid.makeSphere(1.5, cq.Vector(x, y1 - 8, z))))
+    # lid screw bosses in the four corners of the cell bay
+    bosses = []
+    for s in (-1, 1):
+        for rr in (ri + 2.4, ro - 2.4):
+            a = s * _ang(CART_HALF - P.CART_WALL - 2.4, rr)
+            x, z = _pt(rr, a)
+            b = cq.Solid.makeCylinder(2.4, 12, cq.Vector(x, y1 - 12, z), cq.Vector(0, 1, 0))
+            h = cq.Solid.makeCylinder(0.85, 10, cq.Vector(x, y1 - 10, z), cq.Vector(0, 1, 0))
+            shell = shell.union(cq.Workplane().add(b)).cut(cq.Workplane().add(h))
+            bosses.append((x, z))
+    shell = _soft_fillet(shell, "|Y", 1.2)
+    if not print_orient:
+        return shell
+    return shell.translate((0, -y0, 0)).rotate((0, 0, 0), (1, 0, 0), 90).translate((0, 0, 0))
+
+
+def _lid_points():
+    ri, ro = R_C0 + P.CART_WALL, R_OUT - P.CART_WALL
+    pts = []
+    for s in (-1, 1):
+        for rr in (ri + 2.4, ro - 2.4):
+            pts.append(_pt(rr, s * _ang(CART_HALF - P.CART_WALL - 2.4, rr)))
+    return pts
+
+
+def cartridge_lid(print_orient=True):
+    """Top cap with a finger pull. Four M2 x 6 self-tapping screws."""
+    y1 = CART_Y0 + CART_H
+    ah = _ang(CART_HALF, (R_C0 + R_OUT) / 2)
+    lid = sector(R_C0, R_OUT, -ah, ah, y1, y1 + P.CART_LID_T)
+    for x, z in _lid_points():
+        lid = lid.cut(cq.Workplane().add(cq.Solid.makeCylinder(1.15, 5, cq.Vector(x, y1 - 1, z), cq.Vector(0, 1, 0))))
+    # finger pull: a low ridge across the outer edge
+    lid = lid.union(sector(R_OUT - 4.0, R_OUT, -ah * 0.6, ah * 0.6, y1 + P.CART_LID_T - 0.01, y1 + P.CART_LID_T + 3.0))
+    # vents
+    for i in range(-3, 4):
+        x, z = _pt((R_C0 + R_OUT) / 2 - 2, _ang(i * 5.5, R_REF))
+        lid = lid.cut(cq.Workplane().add(cq.Solid.makeBox(2.0, 6, 9, cq.Vector(x - 1, y1 - 1, z - 4.5))))
+    lid = _soft_fillet(lid, ">Y", 0.8)
+    if not print_orient:
+        return lid
+    return lid.translate((0, -y1, 0)).rotate((0, 0, 0), (1, 0, 0), 90)
 
 
 # ---------------------------------------------------------------------------
-# Rear saddle with dock and electronics pod
+# Rear module: curved shell with the cartridge pocket and two electronics wings
 # ---------------------------------------------------------------------------
 def _load_pod():
     import gzip, os, shutil, tempfile
@@ -235,143 +301,120 @@ def _load_pod():
 
 
 def rear_saddle(print_orient=True):
-    """Conformal saddle on the back of the Frame's rear pod (built in Valve CAD
-    coordinates, then turned so the dock face is flat on the bed).
-
-    - The head side follows the pod's back shell with a SADDLE_GAP air gap.
-    - Four slots take 20 mm hook-and-loop straps that wrap the Frame bands at the pod.
-    - The dock takes the cartridge sliding in along +X; the female XT30 sits in the +X
-      end wall and a cantilever latch at the -X end catches the cartridge.
-    - The electronics pod sits above the dock.
-    """
-    # The pod's back shell, fitted from Valve's STEP (see docs/design-notes.md):
-    # a cylinder about the vertical axis, radius POD_BACK_R, deepest point at Z = POD_BACK_Z.
-    zback = P.POD_BACK_Z
-    ox, oy, oz = cartridge_dims()
-    zf = zback - P.SADDLE_T - P.SADDLE_GAP          # flat dock plane
-    rail_t, lip = 3.0, 2.0
-    dock_w = ox + 2 * P.CLEARANCE + 2 * 5.0         # end wall + latch room
-    dock_h = oy + 2 * P.CART_FLANGE + 2 * P.CLEARANCE + 2 * rail_t
-    y_dock0 = P.SADDLE_Y0
-    y_mid = y_dock0 + dock_h / 2
-    # conformal wedge (only as wide as needed)
-    depth = 16.0 + P.SADDLE_T
-    blank = cq.Workplane("XY").box(P.SADDLE_W, dock_h, depth, centered=(True, False, False)) \
-        .translate((0, y_dock0, zf))
-    zc = zback + P.POD_BACK_R
-    cyl = cq.Workplane("XZ").center(0, zc).circle(P.POD_BACK_R + P.SADDLE_GAP) \
-        .extrude(-(dock_h + 2)).translate((0, y_dock0 - 1, 0))
-    sad = blank.cut(cyl)
-    # lightening channels through the wedge (also lets air flow behind the head)
-    for sgn in (-1, 1):
-        for x0, x1, top in ((4, 12, 2.2), (14, 24, 3.1), (26, 36, 5.8)):
-            ch = cq.Workplane("XY").box(x1 - x0, dock_h + 2, top, centered=(False, False, False)) \
-                .translate((x0 if sgn > 0 else -x1, y_dock0 - 1, zf))
-            sad = sad.cut(ch)
-    # flat dock back plate (wider than the wedge)
-    plate = cq.Workplane("XY").box(dock_w, dock_h, 2.4, centered=(True, False, False)) \
-        .translate((0, y_dock0, zf - 2.4 + 0.01))
-    sad = sad.union(plate)
-    z0 = zf - 2.4                                     # cartridge head side sits here
-    # top and bottom rails with lips over the cartridge flanges
-    for top_side in (False, True):
-        y_r = y_dock0 + dock_h - rail_t if top_side else y_dock0
-        rail = cq.Workplane("XY").box(dock_w, rail_t, 3.0 + lip + P.CLEARANCE, centered=(True, False, False)) \
-            .translate((0, y_r, z0 - (3.0 + lip + P.CLEARANCE)))
-        y_l = y_r - (P.CART_FLANGE + P.CLEARANCE - 0.3) if top_side else y_r + rail_t
-        lip_b = cq.Workplane("XY").box(dock_w, P.CART_FLANGE + P.CLEARANCE - 0.3, lip, centered=(True, False, False)) \
-            .translate((0, y_l, z0 - (3.0 + lip + P.CLEARANCE)))
-        sad = sad.union(rail).union(lip_b)
-    # +X end wall with the female XT30
-    x_end = ox / 2 + P.CLEARANCE
-    wall = cq.Workplane("XY").box(5.0, dock_h, oz + 1.0, centered=(False, False, False)) \
-        .translate((x_end, y_dock0, z0 - oz - 1.0))
-    wall = wall.cut(
-        cq.Workplane("YZ").workplane(offset=x_end).center(y_mid, z0 - P.CART_WALL - 6)
-        .rect(P.XT30_W + P.CLEARANCE, P.XT30_H + P.CLEARANCE).extrude(5.0)
-    )
-    sad = sad.union(wall)
-    # -X latch: cantilever from the back plate with a hook that drops into the cartridge window
-    x_l = -ox / 2 - P.CLEARANCE
-    arm = cq.Workplane("XY").box(2.0, P.LATCH_W, oz * 0.5 + 6, centered=(False, True, False)) \
-        .translate((x_l - 4.5, y_mid, z0 - (oz * 0.5 + 6)))
-    hook = cq.Workplane("XY").box(4.2, P.LATCH_W, 2.4, centered=(False, True, False)) \
-        .translate((x_l - 2.6, y_mid, z0 - (oz - P.CART_LID_T) / 2 - 1.2))
-    tab = cq.Workplane("XY").box(6.0, P.LATCH_W + 4, 2.0, centered=(False, True, False)) \
-        .translate((x_l - 8.5, y_mid, z0 - (oz * 0.5 + 6)))
-    sad = sad.union(arm).union(hook).union(tab)
-    # hook-and-loop strap slots through the plate ends
-    for sgn in (-1, 1):
-        slot = cq.Workplane("XY").box(P.STRAP_SLOT_T, P.STRAP_SLOT_W, 30, centered=(True, True, True)) \
-            .translate((sgn * (P.SADDLE_W / 2 - 4), y_mid, zf))
-        sad = sad.cut(slot)
-    # electronics pod above the dock
-    ew, eh, ed = P.EPOD_IN_X + 2 * P.EPOD_WALL, P.EPOD_IN_Y + 2 * P.EPOD_WALL, P.EPOD_IN_Z + P.EPOD_WALL
-    ey0 = y_dock0 + dock_h
-    epod = cq.Workplane("XY").box(ew, eh, ed + 2.4, centered=(True, False, False)).translate((0, ey0, z0 - ed))
-    epod = epod.cut(
-        cq.Workplane("XY").box(P.EPOD_IN_X, P.EPOD_IN_Y, P.EPOD_IN_Z + 1, centered=(True, False, False))
-        .translate((0, ey0 + P.EPOD_WALL, z0 - ed - 1))
-    )
-    # cable exits in both end walls (USB-C to the pod's side port, speaker wires forward)
-    for sgn in (-1, 1):
-        epod = epod.cut(
-            cq.Workplane("XY").box(P.EPOD_WALL + 2, 10, 6, centered=(True, True, False))
-            .translate((sgn * (ew / 2 - P.EPOD_WALL / 2), ey0 + eh / 2, z0 - ed + 2))
-        )
-    # power lead from the dock XT30 into the e-pod
-    epod = epod.cut(
-        cq.Workplane("XY").box(6, 6, 6, centered=(True, True, False)).translate((ox / 2 - 4, ey0 + 1, z0 - 8))
-    )
-    sad = sad.union(epod)
+    """The rear module. Built in Valve CAD coordinates; printed upright (Y up)."""
+    y0, y1 = P.MOD_Y0, MOD_Y1
+    A = lambda w, r=R_REF: _ang(w, r)
+    body = sector(R_IN, R_OUT, -A(MOD_HALF), A(MOD_HALF), y0, y1)
+    # cartridge pocket, open at the top and through the outer face
+    body = body.cut(sector(R_CAV, R_OUT + 1, -A(POCKET_HALF), A(POCKET_HALF), CART_Y0, y1 + 1))
+    for g in _tongues(P.CLEARANCE, CART_Y0, y1 + 1):
+        body = body.cut(g)
+    # wings: open on the outer face under a lid rebate
+    for s in (-1, 1):
+        a0, a1 = sorted((s * A(WING_A0), s * A(WING_A1)))
+        body = body.cut(sector(R_CAV, R_OUT - P.WING_LID_T, a0, a1, y0 + 2.0, y1 - 2.0))
+        b0, b1 = sorted((s * A(WING_A0 - 0.8), s * A(WING_A1 + 0.8)))
+        body = body.cut(sector(R_OUT - P.WING_LID_T, R_OUT + 1, b0, b1, y0 + 1.2, y1 - 1.2))
+        # lid screw lands in the wing corners
+        for yy in (y0 + 2.0, y1 - 2.0 - 6.0):
+            for aa in (a0, a1 - A(6.0)):
+                land = sector(R_OUT - P.WING_LID_T - 6, R_OUT - P.WING_LID_T, aa, aa + A(6.0), yy, yy + 6.0)
+                body = body.union(land)
+        # cable exits: low in the end wall (USB-C to the Frame, speaker leads forward)
+        ae = s * A(MOD_HALF - P.MOD_END_WALL / 2)
+        x, z = _pt((R_CAV + R_OUT) / 2 - 3, ae)
+        body = body.cut(cq.Workplane().add(cq.Solid.makeBox(8, 7, 12, cq.Vector(x - 4, y0 + 4, z - 6))))
+        # strap ear with a slot for a 20 mm hook-and-loop strap
+        e0, e1 = sorted((s * A(MOD_HALF - 0.5), s * A(MOD_HALF + P.EAR_LEN)))
+        ym = (y0 + y1) / 2
+        ear = sector(R_IN, R_IN + 7.0, e0, e1, ym - P.STRAP_SLOT_W / 2 - 4, ym + P.STRAP_SLOT_W / 2 + 4)
+        sa0, sa1 = sorted((s * A(MOD_HALF + 2.0, R_IN + 3.5), s * A(MOD_HALF + 2.0 + P.STRAP_SLOT_T, R_IN + 3.5)))
+        ear = ear.cut(sector(R_IN - 1, R_IN + 8, sa0, sa1, ym - P.STRAP_SLOT_W / 2, ym + P.STRAP_SLOT_W / 2))
+        body = body.union(ear)
+    # floor: female XT30 standing XT30_PROUD above the floor, wire tunnels to both wings
+    r_cell = (R_C0 + P.CART_WALL + R_OUT - P.CART_WALL) / 2
+    xc, zc = _pt(r_cell, 0)
+    w, d = P.XT30_W + P.CLEARANCE, P.XT30_H + P.CLEARANCE
+    body = body.cut(cq.Workplane().add(cq.Solid.makeBox(w, P.XT30_LEN - P.XT30_PROUD, d,
+                                                        cq.Vector(xc - w / 2, CART_Y0 - (P.XT30_LEN - P.XT30_PROUD), zc - d / 2))))
+    tunnel = sector(r_cell - 3, r_cell + 3, -A(WING_A0 + 4), A(WING_A0 + 4), y0 + 3.0, y0 + 8.0)
+    body = body.cut(tunnel)
+    # detent: a sprung finger in each divider with a bump that clicks into the cartridge
+    for sd in (-1, 1):
+        a_slot = sd * A(POCKET_HALF + 1.6)
+        x, z = _pt(R_OUT - 4.5, a_slot)
+        n = cq.Vector(math.cos(a_slot), 0, math.sin(a_slot))      # tangential direction
+        slot = cq.Solid.makeBox(1.0, 16, 9, cq.Vector(-0.5, 0, -4.5))
+        slot = slot.rotate(cq.Vector(0, 0, 0), cq.Vector(0, 1, 0), -math.degrees(a_slot)).translate(cq.Vector(x, y1 - 16, z))
+        body = body.cut(cq.Workplane().add(slot))
+        xb, zb = _pt(R_OUT - 5, sd * A(POCKET_HALF, R_OUT - 5))
+        bump = cq.Solid.makeSphere(1.2, cq.Vector(xb, CART_Y0 + CART_H - 8, zb))
+        body = body.union(cq.Workplane().add(bump))
+    body = _soft_fillet(body, "|Y and (not <Y) and (not >Y)", 3.0)
+    # relief where the pod's sides leave the fitted cylinder (from Valve's STEP)
+    shell = _load_pod().solids().vals()[0]
+    for dz in (0.0, -0.6, -1.2):
+        body = body.cut(cq.Workplane().add(shell.translate(cq.Vector(0, 0, dz))))
     if not print_orient:
-        return sad
-    # print orientation: dock face down on the bed
-    return sad.translate((0, 0, -zf)).rotate((0, 0, 0), (0, 1, 0), 180)
+        return body
+    return body.translate((0, -y0, 0)).rotate((0, 0, 0), (1, 0, 0), 90)
 
 
-def epod_lid():
-    ew, eh = P.EPOD_IN_X + 2 * P.EPOD_WALL, P.EPOD_IN_Y + 2 * P.EPOD_WALL
-    lid = cq.Workplane("XY").box(ew, eh, 1.6, centered=(True, True, False))
-    lip = cq.Workplane("XY").workplane(offset=1.6).rect(P.EPOD_IN_X - 0.4, P.EPOD_IN_Y - 0.4).rect(P.EPOD_IN_X - 3.6, P.EPOD_IN_Y - 3.6).extrude(2.0)
-    lid = lid.union(lip)
-    for i in range(-4, 5):
-        lid = lid.cut(cq.Workplane("XY").center(i * 7, 0).slot2D(P.EPOD_IN_Y * 0.55, 2.0, angle=90).extrude(1.6))
-    return lid
+def epod_lid(side="R", print_orient=True):
+    """Curved lid for one electronics wing (vented)."""
+    y0, y1 = P.MOD_Y0, MOD_Y1
+    s = 1 if side == "R" else -1
+    A = lambda w, r=R_REF: _ang(w, r)
+    b0, b1 = sorted((s * A(WING_A0 - 0.8 + P.CLEARANCE / 2), s * A(WING_A1 + 0.8 - P.CLEARANCE / 2)))
+    lid = sector(R_OUT - P.WING_LID_T, R_OUT, b0, b1, y0 + 1.2 + P.CLEARANCE / 2, y1 - 1.2 - P.CLEARANCE / 2)
+    a0, a1 = sorted((s * A(WING_A0), s * A(WING_A1)))
+    for yy in (y0 + 5.0, y1 - 5.0):
+        for aa in (a0 + A(3.0), a1 - A(3.0)):
+            x, z = _pt(R_OUT - 4, aa)
+            d = cq.Vector(math.sin(aa), 0, -math.cos(aa))        # radial, outward
+            lid = lid.cut(cq.Workplane().add(cq.Solid.makeCylinder(1.2, 8, cq.Vector(x, yy, z), d)))
+    # vent slots
+    for i in range(6):
+        yy = y0 + 20 + i * 9
+        for k in (-1, 0, 1):
+            x, z = _pt(R_OUT, (a0 + a1) / 2 + A(k * 10))
+            lid = lid.cut(cq.Workplane().add(cq.Solid.makeBox(6, 2.0, 6, cq.Vector(x - 3, yy, z - 3))))
+    if not print_orient:
+        return lid
+    return lid.translate((0, -y0, 0)).rotate((0, 0, 0), (1, 0, 0), 90)
 
 
-def charging_dock():
-    """Desk charging dock: the cartridge slides in exactly as on the headset, and a
-    second PD power-bank board behind the end wall charges it from a USB-C charger.
-    Printed base-down."""
-    ox, oy, oz = cartridge_dims()
-    rail_t, lip = 3.0, 2.0
-    dock_w = ox + 2 * P.CLEARANCE + 2 * 5.0
-    dock_h = oy + 2 * P.CART_FLANGE + 2 * P.CLEARANCE + 2 * rail_t
-    base_t = 3.0
-    d = cq.Workplane("XY").box(dock_w, dock_h, base_t, centered=(True, True, False))
-    for sgn in (-1, 1):
-        y_r = sgn * (dock_h / 2 - rail_t / 2)
-        d = d.union(cq.Workplane("XY").box(dock_w, rail_t, base_t + 3.0 + lip + P.CLEARANCE, centered=(True, True, False)).translate((0, y_r, 0)))
-        lw = P.CART_FLANGE + P.CLEARANCE - 0.3
-        y_l = sgn * (dock_h / 2 - rail_t - lw / 2)
-        d = d.union(cq.Workplane("XY").box(dock_w, lw, lip, centered=(True, True, False)).translate((0, y_l, base_t + 3.0 + P.CLEARANCE)))
-    x_end = ox / 2 + P.CLEARANCE
-    wall = cq.Workplane("XY").box(5.0, dock_h, base_t + oz + 1.0, centered=(False, True, False)).translate((x_end, 0, 0))
-    wall = wall.cut(
-        cq.Workplane("YZ").workplane(offset=x_end).center(0, base_t + P.CART_WALL + 6)
-        .rect(P.XT30_W + P.CLEARANCE, P.XT30_H + P.CLEARANCE).extrude(5.0)
-    )
-    d = d.union(wall)
-    # PD board box behind the end wall, open top, USB-C slot in the far wall
-    bx, by, bz = P.CDOCK_BOARD_X + 2 * P.EPOD_WALL, P.CDOCK_BOARD_Y + 2 * P.EPOD_WALL, P.CDOCK_BOARD_Z + base_t
-    box = cq.Workplane("XY").box(by, bx, bz, centered=(False, True, False)).translate((x_end + 5.0, 0, 0))
-    box = box.cut(cq.Workplane("XY").box(P.CDOCK_BOARD_Y, P.CDOCK_BOARD_X, bz, centered=(False, True, False))
-                  .translate((x_end + 5.0 + P.EPOD_WALL, 0, base_t)))
-    box = box.cut(cq.Workplane("XY").box(P.EPOD_WALL + 2, 12, 7, centered=(False, True, False))
-                  .translate((x_end + 5.0 + by - P.EPOD_WALL - 1, 0, base_t + 2)))
-    box = box.cut(cq.Workplane("XY").box(6, 8, 6, centered=(False, True, False)).translate((x_end - 0.5, 0, base_t + P.CART_WALL + 12)))
-    return d.union(box)
+def charging_dock(print_orient=True):
+    """Desk charging dock: the same curved pocket and floor XT30 as the headset module,
+    standing on a flat foot, with a second PD board in a box behind it."""
+    y0 = P.MOD_Y0
+    A = lambda w, r=R_REF: _ang(w, r)
+    half = POCKET_HALF + P.MOD_DIVIDER
+    body = sector(R_IN, R_OUT, -A(half), A(half), y0, CART_Y0 + 30)
+    body = body.cut(sector(R_CAV, R_OUT + 1, -A(POCKET_HALF), A(POCKET_HALF), CART_Y0, CART_Y0 + 31))
+    for g in _tongues(P.CLEARANCE, CART_Y0, CART_Y0 + 31):
+        body = body.cut(g)
+    r_cell = (R_C0 + P.CART_WALL + R_OUT - P.CART_WALL) / 2
+    xc, zc = _pt(r_cell, 0)
+    w, d = P.XT30_W + P.CLEARANCE, P.XT30_H + P.CLEARANCE
+    body = body.cut(cq.Workplane().add(cq.Solid.makeBox(w, P.XT30_LEN - P.XT30_PROUD, d,
+                                                        cq.Vector(xc - w / 2, CART_Y0 - (P.XT30_LEN - P.XT30_PROUD), zc - d / 2))))
+    # foot and PD board box on the inner (concave) side
+    bb = body.val().BoundingBox()
+    bx, bz = P.CDOCK_BOARD_X + 2 * 1.8, P.CDOCK_BOARD_Y + 2 * 1.8
+    zin = ZC - R_IN
+    foot = cq.Workplane().add(cq.Solid.makeBox(max(bb.xlen, bx) + 8, 3.0, (bb.zmax - bb.zmin) + bz + 6,
+                                               cq.Vector(-(max(bb.xlen, bx) + 8) / 2, y0 - 3.0, bb.zmin - 2)))
+    box = cq.Workplane().add(cq.Solid.makeBox(bx, P.CDOCK_BOARD_Z + 2, bz, cq.Vector(-bx / 2, y0, zin + 1)))
+    box = box.cut(cq.Workplane().add(cq.Solid.makeBox(P.CDOCK_BOARD_X, P.CDOCK_BOARD_Z + 3, P.CDOCK_BOARD_Y,
+                                                      cq.Vector(-P.CDOCK_BOARD_X / 2, y0, zin + 2.8))))
+    box = box.cut(cq.Workplane().add(cq.Solid.makeBox(12, 7, 4, cq.Vector(-6, y0 + 3, zin + bz - 1))))
+    body = body.union(foot).union(box)
+    # lead from the XT30 to the board box
+    body = body.cut(cq.Workplane().add(cq.Solid.makeBox(6, 6, 30, cq.Vector(xc - 3, y0 + 1, zc - 2))))
+    if not print_orient:
+        return body
+    return body.translate((0, -(y0 - 3.0), 0)).rotate((0, 0, 0), (1, 0, 0), 90)
 
 
 # ---------------------------------------------------------------------------
@@ -395,13 +438,22 @@ def coupon_band_clamp():
 
 
 def coupon_pod_profile():
-    """10 mm strip of the saddle's pod-facing curve: hold it against the back of the
-    Frame's rear pod to check POD_BACK_R before printing the full saddle."""
-    zf = P.POD_BACK_Z - P.SADDLE_T - P.SADDLE_GAP
-    blank = cq.Workplane("XY").box(P.SADDLE_W, 10, 16.0 + P.SADDLE_T, centered=(True, False, False)).translate((0, 0, zf))
-    zc = P.POD_BACK_Z + P.POD_BACK_R
-    cyl = cq.Workplane("XZ").center(0, zc).circle(P.POD_BACK_R + P.SADDLE_GAP).extrude(-12).translate((0, -1, 0))
-    return blank.cut(cyl).translate((0, 0, -zf)).rotate((0, 0, 0), (1, 0, 0), -90)
+    """10 mm tall strip of the module's pod-facing curve: hold it against the back of the
+    Frame's rear pod to check POD_BACK_R before printing the module."""
+    s = sector(R_IN, R_IN + 4.0, -_ang(MOD_HALF), _ang(MOD_HALF), 0, 10)
+    return s.rotate((0, 0, 0), (1, 0, 0), 90).translate((0, 0, 0))
+
+
+def coupon_cart_rail():
+    """20 mm slice of the pocket, tongues and grooves: checks the cartridge slide fit."""
+    y0 = CART_Y0
+    A = lambda w, r=R_REF: _ang(w, r)
+    half = POCKET_HALF + P.MOD_DIVIDER
+    dock = sector(R_IN, R_OUT, -A(half), A(half), y0, y0 + 20)
+    dock = dock.cut(sector(R_CAV, R_OUT + 1, -A(POCKET_HALF), A(POCKET_HALF), y0 - 1, y0 + 21))
+    for g in _tongues(P.CLEARANCE, y0 - 1, y0 + 21):
+        dock = dock.cut(g)
+    return dock.translate((0, -y0, 0)).rotate((0, 0, 0), (1, 0, 0), 90)
 
 
 def coupon_xt30():
