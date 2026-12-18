@@ -22,6 +22,7 @@ because no CAD for it is published.*
 | `cartridge_shell` + `cartridge_lid` | Swappable 2S battery cartridge, two 21700s standing upright, with its own BMS and fuse. It drops in from the top on guide tongues, the XT30 in its floor plugs onto the module's female, and two sprung detents click it home |
 | `charging_dock` | Desk dock: the same curved pocket and XT30 as the module, on a flat foot, plus a box for a second PD board, so a spare cartridge charges from any USB-C PD charger |
 | `coupon_*` | Small test prints, including `coupon_cart_rail` for the cartridge slide fit. Print these first |
+| `coupon_*_ladder`, `coupon_pod_gauges`, `feeler_comb` | Size ladders: several labelled sizes side by side, so the `VERIFY` values can be found by trial fit without calipers. See the print guide |
 
 The electrical stack, weight budget and battery safety rules are in the project's
 hardware stack document. The design notes in [docs/design-notes.md](docs/design-notes.md)
