@@ -30,9 +30,13 @@ def _rounded_box(x, y, z, r):
 # ---------------------------------------------------------------------------
 # Index strap end socket (derived from Project Beyondex, CC BY-NC-SA 4.0)
 # ---------------------------------------------------------------------------
-def index_socket():
-    """Disc that the Index strap end bolts onto. Origin = pivot centre, base at Z=0."""
-    disc = cq.Workplane("XY").circle(P.SOCK_DISC_D / 2).extrude(P.SOCK_DISC_H)
+def index_socket(disc_d=None, key_w=None, screw_d=None):
+    """Disc that the Index strap end bolts onto. Origin = pivot centre, base at Z=0.
+    disc_d, key_w and screw_d override SOCK_DISC_D, SOCK_KEY_W and SOCK_SCREW_D (size ladders)."""
+    disc_d = P.SOCK_DISC_D if disc_d is None else disc_d
+    key_w = P.SOCK_KEY_W if key_w is None else key_w
+    screw_d = P.SOCK_SCREW_D if screw_d is None else screw_d
+    disc = cq.Workplane("XY").circle(disc_d / 2).extrude(P.SOCK_DISC_H)
     # flat on the -X side (Beyondex geometry)
     disc = disc.cut(
         cq.Workplane("XY").center(-P.SOCK_FLAT - 10, 0).rect(20, 40).extrude(P.SOCK_DISC_H)
@@ -41,13 +45,13 @@ def index_socket():
         cq.Workplane("XY")
         .workplane(offset=P.SOCK_DISC_H)
         .pushPoints([(0, P.SOCK_KEY_OFFSET), (0, -P.SOCK_KEY_OFFSET)])
-        .slot2D(P.SOCK_KEY_W, P.SOCK_KEY_H)
+        .slot2D(key_w, P.SOCK_KEY_H)
         .extrude(P.SOCK_KEY_TALL)
     )
     s = disc.union(keys)
     top = P.SOCK_DISC_H + P.SOCK_KEY_TALL
     # centre screw with counterbore from below
-    s = s.cut(cq.Workplane("XY").circle(P.SOCK_SCREW_D / 2).extrude(top))
+    s = s.cut(cq.Workplane("XY").circle(screw_d / 2).extrude(top))
     s = s.cut(cq.Workplane("XY").circle(P.SOCK_SCREW_CB_D / 2).extrude(P.SOCK_SCREW_CB_DEPTH))
     # pogo pins through the -Y key
     pogo = [(-P.POGO_PITCH / 2, -P.POGO_OFFSET), (P.POGO_PITCH / 2, -P.POGO_OFFSET)]
@@ -307,7 +311,7 @@ def rear_saddle(print_orient=True):
     body = sector(R_IN, R_OUT, -A(MOD_HALF), A(MOD_HALF), y0, y1)
     # cartridge pocket, open at the top and through the outer face
     body = body.cut(sector(R_CAV, R_OUT + 1, -A(POCKET_HALF), A(POCKET_HALF), CART_Y0, y1 + 1))
-    for g in _tongues(P.CLEARANCE, CART_Y0, y1 + 1):
+    for g in _tongues(P.RAIL_CLEAR, CART_Y0, y1 + 1):
         body = body.cut(g)
     # wings: open on the outer face under a lid rebate
     for s in (-1, 1):
@@ -392,7 +396,7 @@ def charging_dock(print_orient=True):
     half = POCKET_HALF + P.MOD_DIVIDER
     body = sector(R_IN, R_OUT, -A(half), A(half), y0, CART_Y0 + 30)
     body = body.cut(sector(R_CAV, R_OUT + 1, -A(POCKET_HALF), A(POCKET_HALF), CART_Y0, CART_Y0 + 31))
-    for g in _tongues(P.CLEARANCE, CART_Y0, CART_Y0 + 31):
+    for g in _tongues(P.RAIL_CLEAR, CART_Y0, CART_Y0 + 31):
         body = body.cut(g)
     r_cell = (R_C0 + P.CART_WALL + R_OUT - P.CART_WALL) / 2
     xc, zc = _pt(r_cell, 0)
@@ -451,7 +455,7 @@ def coupon_cart_rail():
     half = POCKET_HALF + P.MOD_DIVIDER
     dock = sector(R_IN, R_OUT, -A(half), A(half), y0, y0 + 20)
     dock = dock.cut(sector(R_CAV, R_OUT + 1, -A(POCKET_HALF), A(POCKET_HALF), y0 - 1, y0 + 21))
-    for g in _tongues(P.CLEARANCE, y0 - 1, y0 + 21):
+    for g in _tongues(P.RAIL_CLEAR, y0 - 1, y0 + 21):
         dock = dock.cut(g)
     return dock.translate((0, -y0, 0)).rotate((0, 0, 0), (1, 0, 0), 90)
 
@@ -462,3 +466,143 @@ def coupon_xt30():
     b = b.cut(cq.Workplane("XY").center(-8, 0).rect(P.XT30_W + P.TIGHT, P.XT30_H + P.TIGHT).extrude(6.0))
     b = b.cut(cq.Workplane("XY").center(8, 0).rect(P.XT30_W + P.CLEARANCE, P.XT30_H + P.CLEARANCE).extrude(6.0))
     return b
+
+
+# ---------------------------------------------------------------------------
+# Size ladders: several labelled variants of one value side by side, so the VERIFY
+# values can be found by trial fit instead of calipers. Smallest value is always on
+# the left (-X) as exported. Ranges live in params.py (LADDER_*).
+# ---------------------------------------------------------------------------
+def _fmt(v):
+    return f"{v:.2f}".rstrip("0").rstrip(".") if v < 1 else f"{v:.1f}" if v < 50 else f"R{v:.0f}"
+
+
+def _engrave(wp, text, x, y, z_top, size=3.0, depth=0.6, angle=0.0):
+    """Cut a text label into the face at height z_top, centred on (x, y)."""
+    t = (cq.Workplane("XY").text(text, size, depth + 0.01, halign="center", valign="center", kind="bold")
+         .rotate((0, 0, 0), (0, 0, 1), angle).translate((x, y, z_top - depth)))
+    return wp.cut(t)
+
+
+def _row_x(n, pitch):
+    return [(i - (n - 1) / 2) * pitch for i in range(n)]
+
+
+def _socket_ladder(values, which, pitch):
+    base_t, depth = 2.0, 30.0
+    n = len(values)
+    base = _rounded_box(n * pitch + 4, depth, base_t, 3)
+    xs = _row_x(n, pitch)
+    for x, v in zip(xs, values):
+        base = base.union(index_socket(**{which: v}).translate((x, 4.0, base_t)))
+        base = _engrave(base, _fmt(v), x, -depth / 2 + 3.6, base_t, size=3.2)
+    return base
+
+
+def coupon_socket_key_ladder():
+    """Index socket with five key widths (LADDER_SOCK_KEY_W). Pick the one whose keys
+    drop into the strap end with no rattle and no forcing -> SOCK_KEY_W."""
+    return _socket_ladder(P.LADDER_SOCK_KEY_W, "key_w", 21.0)
+
+
+def coupon_socket_disc_ladder():
+    """Index socket with five disc diameters (LADDER_SOCK_DISC_D). Pick the largest that
+    still seats fully in the strap end -> SOCK_DISC_D."""
+    return _socket_ladder(P.LADDER_SOCK_DISC_D, "disc_d", 20.0 + max(P.LADDER_SOCK_DISC_D) - 16.5)
+
+
+def coupon_m25_hole_ladder():
+    """Back row: M2.5 clearance holes (LADDER_M25_CLEAR), the strap screw should pass
+    freely -> M25_CLEAR. Front row: heat-set insert holes (LADDER_M25_INSERT), the insert
+    should melt in straight and not spin -> M25_INSERT_D."""
+    t, pitch = 5.0, 10.0
+    rows = [(P.LADDER_M25_CLEAR, 8.0), (P.LADDER_M25_INSERT, -8.0)]
+    n = max(len(r[0]) for r in rows)
+    b = _rounded_box(n * pitch + 4, 36, t, 3)
+    for vals, y in rows:
+        for x, v in zip(_row_x(len(vals), pitch), vals):
+            b = b.cut(cq.Workplane("XY").center(x, y + 2.5).circle(v / 2).extrude(t))
+            b = _engrave(b, _fmt(v), x, y - 3.6, t, size=2.6, depth=0.5)
+    return b
+
+
+def coupon_band_slot_ladder():
+    """Block with five slots (LADDER_BAND_SLOT) cut in from the back edge, each 15 mm deep
+    and 10 mm long along the band. Push the Frame band edge into each: the slot that
+    grips firmly without creasing the band is the clamp gap you want
+    (BAND_THICK - BAND_SQUEEZE). Use the feeler comb for BAND_THICK itself."""
+    vals = P.LADDER_BAND_SLOT
+    h, depth, slot_d, pitch = 10.0, 24.0, 15.0, 4.0 + max(vals) + 4.0
+    n = len(vals)
+    b = _rounded_box(n * pitch + 4, depth, h, 2)
+    for x, v in zip(_row_x(n, pitch), vals):
+        b = b.cut(cq.Workplane("XY").center(x, depth / 2 - slot_d / 2 + 0.5).rect(v, slot_d + 1).extrude(h))
+        b = _engrave(b, _fmt(v), x, -depth / 2 + 3.6, h, size=3.0, depth=0.6)
+    return b
+
+
+def feeler_comb():
+    """Flat comb with slots from FEELER_MIN to FEELER_MAX in FEELER_STEP steps. Slide the
+    band (or anything thin) into the slots: the narrowest one it enters with light drag
+    is its thickness. Check the comb first against a coin of known thickness (see the
+    print guide), since printed slots often come out a little narrow."""
+    n = int(round((P.FEELER_MAX - P.FEELER_MIN) / P.FEELER_STEP)) + 1
+    vals = [round(P.FEELER_MIN + i * P.FEELER_STEP, 2) for i in range(n)]
+    tooth, t, slot_d, spine = 3.5, 3.0, 10.0, 12.0
+    xs, x = [], 0.0
+    for v in vals:
+        x += tooth + v / 2
+        xs.append(x)
+        x += v / 2
+    length = x + tooth
+    depth = spine + slot_d
+    b = cq.Workplane("XY").box(length, depth, t, centered=False).translate((0, -spine, 0))
+    b = b.edges("|Z").fillet(1.5)
+    for xc, v in zip(xs, vals):
+        b = b.cut(cq.Workplane("XY").center(xc, slot_d / 2 + 0.5).rect(v, slot_d + 1).extrude(t))
+        b = _engrave(b, f"{v:.1f}", xc, -spine / 2, t, size=2.6, depth=0.5, angle=90)
+    return b.translate((-length / 2, spine / 2 - slot_d / 2, 0))
+
+
+def coupon_pod_gauges():
+    """Concentric arc gauges, one per LADDER_POD_R, each with its concave face at exactly
+    that radius (no air gap). Hold each against the back of the Frame's rear pod, centred:
+    if it rocks on the middle the gauge radius is too big; if it touches only at its ends
+    it is too small. The one that touches along its whole length -> POD_BACK_R."""
+    out = None
+    t, h = 4.0, 10.0
+    for r in P.LADDER_POD_R:
+        a = P.POD_GAUGE_ARC / r / 2
+        P1 = lambda rr, aa: (rr * math.sin(aa), -rr * math.cos(aa))
+        arc = (cq.Workplane("XY").moveTo(*P1(r, -a)).lineTo(*P1(r + t, -a))
+               .threePointArc(P1(r + t, 0), P1(r + t, a)).lineTo(*P1(r, a))
+               .threePointArc(P1(r, 0), P1(r, -a)).close().extrude(h))
+        arc = _engrave(arc, _fmt(r), 0, -(r + t / 2), h, size=2.4, depth=0.5)
+        out = arc if out is None else out.add(arc.vals())
+    bb = cq.Compound.makeCompound(out.vals()).BoundingBox()
+    return out.translate((0, -(bb.ymin + bb.ymax) / 2, 0))
+
+
+def coupon_rail_ladder():
+    """Five short groove blocks (LADDER_RAIL_CLEAR) plus a loose tongue key with the
+    cartridge's tongue profile (TONGUE_W x TONGUE_H). Slide the key through each groove,
+    both printed upright like the real parts: pick the tightest that slides smoothly with
+    no wobble -> RAIL_CLEAR. The grooves are straight; the real ones curve at about 110 mm
+    radius, which makes no practical difference over a 3 mm tongue."""
+    vals = P.LADDER_RAIL_CLEAR
+    base_t, blk_w, blk_d, blk_h, pitch = 2.0, 12.0, 10.0, 15.0, 15.0
+    n = len(vals)
+    strip_d = blk_d + 9.0
+    b = _rounded_box(n * pitch + 4, strip_d, base_t, 2)
+    yb = strip_d / 2 - blk_d / 2                     # block centre (back of the strip)
+    for x, c in zip(_row_x(n, pitch), vals):
+        blk = cq.Workplane("XY").box(blk_w, blk_d, blk_h, centered=(True, True, False)).translate((x, yb, 0))
+        b = b.union(blk)
+        gw, gd = P.TONGUE_W + 2 * c, P.TONGUE_H + c
+        b = b.cut(cq.Workplane("XY").center(x, yb + blk_d / 2 - gd / 2 + 0.5).rect(gw, gd + 1).extrude(blk_h + 1))
+        b = _engrave(b, _fmt(c), x, -strip_d / 2 + 3.6, base_t, size=2.6, depth=0.5)
+    # loose tongue key, in front of the strip
+    key = cq.Workplane("XY").box(10.0, 6.0, 25.0, centered=(True, True, False))
+    key = key.union(cq.Workplane("XY").center(0, 3.0 + P.TONGUE_H / 2 - 0.01).rect(P.TONGUE_W, P.TONGUE_H + 0.02).extrude(25.0))
+    key = key.translate((0, -strip_d / 2 - 10.0, 0))
+    return b.add(key.vals())
