@@ -22,6 +22,13 @@ COUPONS = {
     "coupon_xt30": parts.coupon_xt30,
     "coupon_pod_profile": parts.coupon_pod_profile,
     "coupon_cart_rail": parts.coupon_cart_rail,
+    "coupon_socket_key_ladder": parts.coupon_socket_key_ladder,
+    "coupon_socket_disc_ladder": parts.coupon_socket_disc_ladder,
+    "coupon_m25_hole_ladder": parts.coupon_m25_hole_ladder,
+    "coupon_band_slot_ladder": parts.coupon_band_slot_ladder,
+    "coupon_rail_ladder": parts.coupon_rail_ladder,
+    "coupon_pod_gauges": parts.coupon_pod_gauges,
+    "feeler_comb": parts.feeler_comb,
 }
 PARTS = {
     "side_adapter_outer_R": lambda: parts.side_adapter_outer("R"),
